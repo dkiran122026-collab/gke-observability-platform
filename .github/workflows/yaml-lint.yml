@@ -1,0 +1,15 @@
+name: Validate YAML
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: ibiqlik/action-yamllint@v3
+      with:
+        file_or_dir: kubernetes
+        config_data: |
+          extends: relaxed

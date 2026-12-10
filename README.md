@@ -1,63 +1,40 @@
 # GKE Observability Platform
 
-An end-to-end GKE observability lab covering Kubernetes application monitoring, Prometheus metrics, Grafana dashboards and GKE log analysis with BigQuery.
+GitHub-ready repository for a GKE observability lab combining Kubernetes metrics, Nginx metrics, Cloud Logging, BigQuery and Grafana.
 
-## Repository contents
+> **Status discipline:** Verified lab functionality is separated from unfinished work. The Nginx access-log exporter sidecar experiment is NOT yet validated end-to-end. HTTP 4xx/5xx rates and p50/p95/p99 latency remain pending.
 
-| Path | Purpose |
-|---|---|
-| `source/GKE_Observability_Source.tar.gz` | Complete organized project source: Kubernetes manifests, Grafana dashboard JSON, BigQuery SQL, Terraform starter, scripts, CI workflow and implementation notes |
-| `docs/GKE_Observability_Platform_Documentation.md` | Readable architecture, implementation, operations, troubleshooting, assessment and roadmap guide |
+## Captured environment
+- GCP project: `compact-buckeye-517109-u1`
+- GKE cluster: `gke-observability-cluster`, zone `us-central1-a`
+- Namespaces: `monitoring`, `observability-lab`
+- Nginx: 2 replicas; lab LoadBalancer IP `173.255.118.188`
+- Grafana: lab LoadBalancer IP `35.222.169.126`
+- Grafana PVC: 10Gi, `standard-rwo`
+- BigQuery dataset/table: `gke_observability_logs` / `stderr_20261208`
+- Nginx Prometheus exporter: `nginx/nginx-prometheus-exporter:1.4.2`
 
-The source archive expands into the following project layout:
+## Layout
+- `kubernetes/`: namespaces, Nginx app/exporter and ServiceMonitor manifests
+- `grafana/dashboards/`: dashboard JSON import template
+- `bigquery/queries/`: seven BigQuery log-analysis queries
+- `terraform/`: cautious starter, not an import of the live environment
+- `scripts/`: verification helpers
+- `docs/`: architecture, status, operations and assessment mapping
+- `experiments/`: unfinished access-log exporter experiment
 
-```text
-gke-observability-platform/
-├── .github/workflows/   # YAML validation workflow
-├── bigquery/queries/    # Seven BigQuery log-analysis SQL examples
-├── docs/                # Architecture, operations, status and assessment notes
-├── experiments/         # Nginx log-exporter experiment notes
-├── grafana/dashboards/  # Grafana dashboard JSON and import notes
-├── kubernetes/          # Namespaces, Nginx app, exporter and ServiceMonitor
-├── scripts/             # Cluster and metrics verification scripts
-└── terraform/           # Infrastructure starter and variables
+## Quick start
+```bash
+gcloud config set project compact-buckeye-517109-u1
+gcloud container clusters get-credentials gke-observability-cluster \
+  --zone us-central1-a --project compact-buckeye-517109-u1
+kubectl apply -f kubernetes/namespaces/observability-lab.yaml
+kubectl apply -f kubernetes/app/
+kubectl apply -f kubernetes/monitoring/nginx-exporter-servicemonitor.yaml
 ```
+**Caution:** The app Service manifest defaults to ClusterIP. The existing live lab Service was LoadBalancer. Review/reconcile before applying to the existing cluster. Do not blindly install or upgrade Helm over an existing release.
 
-## Environment documented
+Import `grafana/dashboards/gke-observability-dashboard.json` through Grafana → Dashboards → Import. Select the actual Prometheus and BigQuery data sources. BigQuery table names are date-suffixed and must be updated as needed.
 
-- Google Cloud project: `compact-buckeye-517109-u1`
-- GKE cluster: `gke-observability-cluster`
-- Location: `us-central1-a`
-- Application namespace: `observability-lab`
-- Monitoring namespace: `monitoring`
-- BigQuery dataset: `gke_observability_logs`
-
-## Implemented and verified
-
-- GKE Standard cluster and Nginx application deployment (two replicas).
-- Application endpoint exposure through a Kubernetes Service.
-- Prometheus Nginx exporter deployment and scrape configuration.
-- Nginx availability, request counter and request-rate metrics.
-- Grafana dashboard panels for Nginx, Kubernetes and BigQuery logs.
-- BigQuery SQL examples for log-volume, severity and error analysis.
-- Verification scripts and implementation / assessment documentation.
-
-## Known gaps and safety notes
-
-- HTTP error-rate and p50/p95/p99 latency metrics remain pending verification.
-- The Nginx access-log exporter sidecar is an experiment, not a verified production component.
-- Terraform is a starter scaffold, not an import of the live cluster. Review and reconcile state before running `terraform apply`.
-- The sample Kubernetes Service manifest may differ from the live Service type; compare it with the cluster before applying.
-- Captured endpoint addresses and date-suffixed BigQuery table names are environment-specific.
-- No kubeconfig, service-account key, password, token or other credential should be committed.
-
-## Getting started
-
-1. Download and extract `source/GKE_Observability_Source.tar.gz`.
-2. Read `docs/GKE_Observability_Platform_Documentation.md` in this repository.
-3. Review the source archive's `docs/ARCHITECTURE.md`, `docs/OPERATIONS.md` and `docs/IMPLEMENTATION-STATUS.md`.
-4. Review Kubernetes manifests and substitute environment-specific values before applying.
-5. Follow the verification scripts and import the Grafana dashboard JSON.
-6. Run the BigQuery SQL against the appropriate dataset and table names for your environment.
-
-This repository records the implementation and assessment artefacts; it does not imply that every item in the future-state architecture is complete.
+## Safety and cost
+LoadBalancers, GKE nodes/disks, Cloud Logging ingestion and BigQuery queries can incur charges. Do not expose `/nginx_status` or metrics ports publicly. Never commit credentials, kubeconfigs, service-account keys or Terraform state.
