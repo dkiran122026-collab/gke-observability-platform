@@ -1,23 +1,23 @@
 # GKE Observability Platform
 
-An end-to-end learning and implementation project for Kubernetes application monitoring, Prometheus metrics, Grafana dashboards, and GKE log analysis with BigQuery.
+An end-to-end GKE observability lab covering Kubernetes application monitoring, Prometheus metrics, Grafana dashboards and GKE log analysis with BigQuery.
 
 ## Repository contents
 
 | Path | Purpose |
 |---|---|
-| `source/gke-observability-platform.zip` | Complete structured source package, including Kubernetes manifests, Grafana dashboard JSON, BigQuery SQL, Terraform starter, scripts, CI workflow, and implementation notes |
-| `docs/GKE_Observability_Platform_Documentation.docx` | Word documentation deliverable |
+| `source/GKE_Observability_Source.tar.gz` | Complete organized project source: Kubernetes manifests, Grafana dashboard JSON, BigQuery SQL, Terraform starter, scripts, CI workflow and implementation notes |
+| `docs/GKE_Observability_Platform_Documentation.md` | Readable architecture, implementation, operations, troubleshooting, assessment and roadmap guide |
 
 The source archive expands into the following project layout:
 
 ```text
 gke-observability-platform/
 ├── .github/workflows/   # YAML validation workflow
-├── bigquery/queries/    # Log analysis SQL
-├── docs/                # Architecture, operations, status and assessment mapping
+├── bigquery/queries/    # Seven BigQuery log-analysis SQL examples
+├── docs/                # Architecture, operations, status and assessment notes
 ├── experiments/         # Nginx log-exporter experiment notes
-├── grafana/dashboards/  # Dashboard JSON and import notes
+├── grafana/dashboards/  # Grafana dashboard JSON and import notes
 ├── kubernetes/          # Namespaces, Nginx app, exporter and ServiceMonitor
 ├── scripts/             # Cluster and metrics verification scripts
 └── terraform/           # Infrastructure starter and variables
@@ -34,27 +34,30 @@ gke-observability-platform/
 
 ## Implemented and verified
 
-- GKE cluster and Nginx application deployment.
+- GKE Standard cluster and Nginx application deployment (two replicas).
 - Application endpoint exposure through a Kubernetes Service.
 - Prometheus Nginx exporter deployment and scrape configuration.
-- Grafana dashboard starter for Nginx / cluster observability.
-- BigQuery SQL examples for log-volume and error analysis.
+- Nginx availability, request counter and request-rate metrics.
+- Grafana dashboard panels for Nginx, Kubernetes and BigQuery logs.
+- BigQuery SQL examples for log-volume, severity and error analysis.
 - Verification scripts and implementation / assessment documentation.
 
 ## Known gaps and safety notes
 
 - HTTP error-rate and p50/p95/p99 latency metrics remain pending verification.
-- The Nginx log-exporter sidecar is an experiment, not a verified production component.
+- The Nginx access-log exporter sidecar is an experiment, not a verified production component.
 - Terraform is a starter scaffold, not an import of the live cluster. Review and reconcile state before running `terraform apply`.
 - The sample Kubernetes Service manifest may differ from the live Service type; compare it with the cluster before applying.
-- No kubeconfig, service-account key, password, token, or other credential should be committed.
+- Captured endpoint addresses and date-suffixed BigQuery table names are environment-specific.
+- No kubeconfig, service-account key, password, token or other credential should be committed.
 
 ## Getting started
 
-1. Download `source/gke-observability-platform.zip` and extract it.
-2. Read `docs/ARCHITECTURE.md`, `docs/OPERATIONS.md`, and `docs/IMPLEMENTATION-STATUS.md`.
-3. Review the Kubernetes manifests and substitute environment-specific values before applying.
-4. Follow the verification scripts and import the Grafana dashboard JSON.
-5. Run the BigQuery SQL against the appropriate dataset and table names for your environment.
+1. Download and extract `source/GKE_Observability_Source.tar.gz`.
+2. Read `docs/GKE_Observability_Platform_Documentation.md` in this repository.
+3. Review the source archive's `docs/ARCHITECTURE.md`, `docs/OPERATIONS.md` and `docs/IMPLEMENTATION-STATUS.md`.
+4. Review Kubernetes manifests and substitute environment-specific values before applying.
+5. Follow the verification scripts and import the Grafana dashboard JSON.
+6. Run the BigQuery SQL against the appropriate dataset and table names for your environment.
 
 This repository records the implementation and assessment artefacts; it does not imply that every item in the future-state architecture is complete.
