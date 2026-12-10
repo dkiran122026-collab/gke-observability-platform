@@ -24,7 +24,29 @@ resource "google_bigquery_dataset_iam_member" "writer" {
 resource "google_bigquery_dataset_iam_member" "grafana" {
   dataset_id = google_bigquery_dataset.application.dataset_id
   role       = "roles/bigquery.dataViewer"
-  member     = "serviceAccount:grafana-bigquery@${var.project_id}.iam.gserviceaccount.com"
+  member     = "serviceAccount:${google_service_account.grafana.email}"
+}
+
+resource "google_service_account" "grafana" {
+  account_id   = "grafana-bigquery"
+  display_name = "Grafana BigQuery Access"
+}
+
+import {
+  to = google_service_account.grafana
+  id = "projects/${var.project_id}/serviceAccounts/grafana-bigquery@${var.project_id}.iam.gserviceaccount.com"
+}
+
+resource "google_service_account_iam_member" "grafana_workload_identity" {
+  service_account_id = google_service_account.grafana.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[monitoring/monitoring-grafana]"
+}
+
+resource "google_project_iam_member" "grafana_jobs" {
+  project = var.project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${google_service_account.grafana.email}"
 }
 
 resource "google_bigquery_dataset" "system" {

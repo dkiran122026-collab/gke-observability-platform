@@ -16,11 +16,10 @@ data:
       add_header X-Backend-Pod $hostname always;
       location = /healthz {
         access_log off;
-        return 200 "healthy\n";
+        proxy_pass http://127.0.0.1:3000/healthz;
       }
-      location = /app-a {
-        default_type text/html;
-        return 200 '<h1>Application A</h1><p>GKE observability storefront</p><a href="/app-b">Application B</a>';
+      location /app-a {
+        proxy_pass http://127.0.0.1:3000;
       }
       location = /test-error {
         return 503 "Assessment test error\n";

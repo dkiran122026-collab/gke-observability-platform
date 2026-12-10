@@ -3,7 +3,24 @@ kind: Kustomization
 resources:
 - ../../namespaces
 - ../../app
+- ../../traffic
 patches:
+- target:
+    kind: Deployment
+    name: (nginx-app|app-b)
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: application
+    spec:
+      template:
+        spec:
+          containers:
+          - name: web-application
+            env:
+            - name: CLUSTER_NAME
+              value: gke-observability-secondary
 - target:
     kind: Service
     name: nginx-app

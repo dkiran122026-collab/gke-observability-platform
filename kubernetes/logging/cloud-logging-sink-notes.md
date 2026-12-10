@@ -1,11 +1,21 @@
-# Cloud Logging to BigQuery
+# Logging exports
 
-Captured lab sink: `gke-logs-to-bigquery`; filter: `resource.type="k8s_container"`.
-Dataset: `compact-buckeye-517109-u1.gke_observability_logs`.
-Captured table: `stderr_20261208` (date-suffixed; inspect current tables before querying).
+The historic `gke-logs-to-bigquery` container sink and
+`gke_observability_logs` dataset are preserved, not replaced.
 
-```bash
-gcloud logging sinks describe gke-logs-to-bigquery --project=compact-buckeye-517109-u1
-bq ls compact-buckeye-517109-u1:gke_observability_logs
-```
-Review ingestion cost before broadening filters to control-plane or audit logs.
+Terraform manages two additional partitioned exports:
+
+- `gke-application-logs` -> `gke_application_logs`: request records from the two
+  applications in `observability-lab`, including both cluster names.
+- `gke-platform-system-logs` -> `gke_platform_system_logs`: cluster, node and
+  HTTP load-balancer logs.
+
+Writer identities receive dataset-scoped `roles/bigquery.dataEditor`. Grafana
+receives dataset-scoped Viewer plus project Job User. New datasets expire tables
+after seven days. Inspect the Cloud Logging export-error metrics if ingestion
+stops; a created sink is not proof of exported data.
+
+The application table is `stdout`, partitioned rather than date-suffixed. All
+sample queries bound timestamps. The schema and sanitized results are included
+in `docs/evidence/`. HTTP status is `jsonPayload.http_status`, not the conflicting
+historic `jsonPayload.status` field.

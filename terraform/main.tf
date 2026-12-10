@@ -32,12 +32,13 @@ resource "google_compute_subnetwork" "primary" {
 }
 
 resource "google_container_cluster" "observability" {
-  name                = var.cluster_name
-  location            = var.zone
-  deletion_protection = true
-  network             = google_compute_network.platform.id
-  subnetwork          = google_compute_subnetwork.primary.id
-  initial_node_count  = 3
+  name                     = var.cluster_name
+  location                 = var.zone
+  deletion_protection      = true
+  network                  = google_compute_network.platform.id
+  subnetwork               = google_compute_subnetwork.primary.id
+  initial_node_count       = 3
+  remove_default_node_pool = true
   ip_allocation_policy {
     cluster_secondary_range_name  = "gke-primary-pods"
     services_secondary_range_name = "gke-primary-services"
@@ -48,13 +49,64 @@ resource "google_container_cluster" "observability" {
   release_channel {
     channel = "REGULAR"
   }
+  logging_config {
+    enable_components = ["SYSTEM_COMPONENTS", "WORKLOADS", "APISERVER", "CONTROLLER_MANAGER", "SCHEDULER"]
+  }
   lifecycle {
     prevent_destroy = true
     # Existing node pools and monitoring settings are adopted without rolling nodes.
-    ignore_changes = [initial_node_count, node_config, monitoring_config, logging_config, dns_config]
+    ignore_changes = [initial_node_count, remove_default_node_pool, node_config, monitoring_config, dns_config]
+  }
+
+}
+
+resource "google_container_node_pool" "primary" {
+  name       = "gke-observability-pool"
+  cluster    = google_container_cluster.observability.name
+  location   = var.zone
+  node_count = 3
+  autoscaling {
+    min_node_count = 3
+    max_node_count = 4
+  }
+  node_config {
+    machine_type = "e2-medium"
+    disk_type    = "pd-standard"
+    disk_size_gb = 30
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/devstorage.read_only",
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+      "https://www.googleapis.com/auth/service.management.readonly",
+      "https://www.googleapis.com/auth/servicecontrol",
+      "https://www.googleapis.com/auth/trace.append"
+    ]
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+  }
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [node_config, initial_node_count, node_count, placement_policy, queued_provisioning]
   }
 }
 
+resource "google_storage_bucket" "state" {
+  name                        = "gke-platform-state-${var.project_id}"
+  location                    = "US"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  versioning {
+    enabled = true
+  }
+  lifecycle {
+    prevent_destroy = true
+  }
+}
 resource "google_compute_subnetwork" "secondary" {
   name                     = "gke-east-subnet"
   region                   = var.secondary_region
@@ -162,6 +214,9 @@ resource "google_container_node_pool" "secondary" {
       enable_secure_boot          = true
       enable_integrity_monitoring = true
     }
+  }
+  lifecycle {
+    ignore_changes = [node_count]
   }
 }
 

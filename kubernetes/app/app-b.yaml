@@ -15,7 +15,7 @@ data:
       add_header X-Backend-Pod $hostname always;
       location = /healthz {
         access_log off;
-        return 200 "healthy\n";
+        proxy_pass http://127.0.0.1:3000/healthz;
       }
       location = /nginx_status {
         access_log off;
@@ -27,8 +27,7 @@ data:
         return 503 "Assessment test error\n";
       }
       location / {
-        default_type application/json;
-        return 200 '{"application":"app-b","service":"catalog","items":["logging","metrics","dashboards"]}\n';
+        proxy_pass http://127.0.0.1:3000;
       }
     }
 ---
@@ -48,6 +47,7 @@ spec:
         app: app-b
         telemetry: web-app
     spec:
+      serviceAccountName: web-apps
       automountServiceAccountToken: false
       containers:
       - name: nginx
@@ -91,6 +91,32 @@ spec:
         resources:
           requests: {cpu: 10m, memory: 16Mi}
           limits: {cpu: 100m, memory: 32Mi}
+      - name: web-application
+        image: us-central1-docker.pkg.dev/compact-buckeye-517109-u1/gke-platform/webapps:assessment-v2
+        ports:
+        - name: application
+          containerPort: 3000
+        env:
+        - name: APP_NAME
+          value: app-b
+        - name: GOOGLE_CLOUD_PROJECT
+          value: compact-buckeye-517109-u1
+        - name: CLUSTER_NAME
+          value: gke-observability-cluster
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_METRICS_EXPORTER
+          value: none
+        - name: NODE_OPTIONS
+          value: --max-old-space-size=192
+        resources:
+          requests: {cpu: 25m, memory: 128Mi}
+          limits: {cpu: 250m, memory: 384Mi}
+        readinessProbe:
+          httpGet: {path: /healthz, port: application}
+        livenessProbe:
+          httpGet: {path: /healthz, port: application}
+          initialDelaySeconds: 30
       volumes:
       - name: config
         configMap:

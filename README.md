@@ -1,40 +1,47 @@
 # GKE Observability Platform
 
-GitHub-ready repository for a GKE observability lab combining Kubernetes metrics, Nginx metrics, Cloud Logging, BigQuery and Grafana.
+Two GKE Standard clusters, two replicated web applications, global HTTP routing,
+Prometheus/Grafana, Cloud Logging and BigQuery in project
+`compact-buckeye-517109-u1`.
 
-> **Status discipline:** Verified lab functionality is separated from unfinished work. The Nginx access-log exporter sidecar experiment is NOT yet validated end-to-end. HTTP 4xx/5xx rates and p50/p95/p99 latency remain pending.
+## Assessment endpoints
 
-## Captured environment
-- GCP project: `compact-buckeye-517109-u1`
-- GKE cluster: `gke-observability-cluster`, zone `us-central1-a`
-- Namespaces: `monitoring`, `observability-lab`
-- Nginx: 2 replicas; lab LoadBalancer IP `173.255.118.188`
-- Grafana: lab LoadBalancer IP `35.222.169.126`
-- Grafana PVC: 10Gi, `standard-rwo`
-- BigQuery dataset/table: `gke_observability_logs` / `stderr_20261208`
-- Nginx Prometheus exporter: `nginx/nginx-prometheus-exporter:1.4.2`
+- Application A: http://34.36.165.103/app-a
+- Application B: http://34.36.165.103/app-b
+- Grafana: http://35.222.169.126/d/gke-platform-assessment
+- Original Nginx endpoint, preserved: http://173.255.118.188
 
-## Layout
-- `kubernetes/`: namespaces, Nginx app/exporter and ServiceMonitor manifests
-- `grafana/dashboards/`: dashboard JSON import template
-- `bigquery/queries/`: seven BigQuery log-analysis queries
-- `terraform/`: cautious starter, not an import of the live environment
-- `scripts/`: verification helpers
-- `docs/`: architecture, status, operations and assessment mapping
-- `experiments/`: unfinished access-log exporter experiment
+These are billable lab resources, not production endpoints. HTTPS awaits a
+domain under your control. Cloud Armor is configurable but disabled because the
+project's `SECURITY_POLICIES` quota is zero.
 
-## Quick start
-```bash
-gcloud config set project compact-buckeye-517109-u1
-gcloud container clusters get-credentials gke-observability-cluster \
-  --zone us-central1-a --project compact-buckeye-517109-u1
-kubectl apply -f kubernetes/namespaces/observability-lab.yaml
-kubectl apply -f kubernetes/app/
-kubectl apply -f kubernetes/monitoring/nginx-exporter-servicemonitor.yaml
-```
-**Caution:** The app Service manifest defaults to ClusterIP. The existing live lab Service was LoadBalancer. Review/reconcile before applying to the existing cluster. Do not blindly install or upgrade Helm over an existing release.
+## Documentation and evidence
 
-Import `grafana/dashboards/gke-observability-dashboard.json` through Grafana → Dashboards → Import. Select the actual Prometheus and BigQuery data sources. BigQuery table names are date-suffixed and must be updated as needed.
+- [Project report](docs/PROJECT-REPORT.md): architecture, decisions, assessment
+  coverage, verification and explicit exceptions.
+- [Updated Word report](<docs/GKE_Observability_Project_Report _kiran.docx>).
+- [Setup](docs/SETUP.md) and [operations](docs/OPERATIONS.md).
+- [Architecture diagram](docs/ARCHITECTURE.md).
+- [Runtime verification results](docs/evidence/).
+- [Dashboard export](grafana/dashboards/gke-observability-dashboard.json).
+- [Nine BigQuery queries](bigquery/queries/).
+- [Terraform and state instructions](terraform/README.md).
 
-## Safety and cost
-LoadBalancers, GKE nodes/disks, Cloud Logging ingestion and BigQuery queries can incur charges. Do not expose `/nginx_status` or metrics ports publicly. Never commit credentials, kubeconfigs, service-account keys or Terraform state.
+The Word report retains the original screenshots as historical evidence after
+the current implementation report. Its original single-cluster description is
+not the current architecture.
+
+## Components
+
+| Component | Location |
+|---|---|
+| Storefront and catalog source, tests and Cloud Build | `apps/web/` |
+| Primary manifests and secondary overlay | `kubernetes/` |
+| VPC, clusters, NAT, IAM, logging and image registry | `terraform/` |
+| Cross-cluster NEG load balancing, optional TLS/WAF, uptime | `terraform/edge/` |
+| Deployment, dashboard publication and verification | `scripts/` |
+
+Use explicit project IDs and Kubernetes contexts. Never apply the Terraform to
+an existing environment without its remote state and a reviewed plan. Do not
+reinstall or upgrade the existing monitoring release with fresh-install values.
+Never commit credentials, Terraform state or secret values.

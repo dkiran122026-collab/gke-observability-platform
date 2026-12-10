@@ -10,3 +10,7 @@ import {
   to = google_container_cluster.observability
   id = "projects/${var.project_id}/locations/${var.zone}/clusters/${var.cluster_name}"
 }
+import {
+  to = google_container_node_pool.primary
+  id = "projects/${var.project_id}/locations/${var.zone}/clusters/${var.cluster_name}/nodePools/gke-observability-pool"
+}

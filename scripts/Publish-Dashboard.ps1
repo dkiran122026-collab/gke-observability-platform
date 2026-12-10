@@ -12,7 +12,7 @@ $secret = kubectl --context=$Context get secret monitoring-grafana -n monitoring
 $user = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($secret.data.'admin-user'))
 $password = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($secret.data.'admin-password'))
 $headers = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:$password")) }
-$sources = @(Invoke-RestMethod "$GrafanaUrl/api/datasources" -Headers $headers)
+$sources = Invoke-RestMethod "$GrafanaUrl/api/datasources" -Headers $headers
 $bigQuery = @($sources | Where-Object type -eq 'grafana-bigquery-datasource')
 if ($bigQuery.Count -ne 1) {
     throw 'Exactly one BigQuery datasource must be configured with Workload Identity before publishing.'
@@ -59,10 +59,30 @@ foreach ($source in @('prometheus', 'prometheus-secondary')) {
             }
             $frames = @($result.Value.frames)
             $rows = ($frames | ForEach-Object { if ($_.data.values.Count -gt 0) { $_.data.values[0].Count } } | Measure-Object -Sum).Sum
+            if ($panel.id -eq 8 -and $rows -lt 1) {
+                $results += [ordered]@{ panel = $panel.title; source = $bigQuery[0].uid; query = $result.Name; rows = 0; meaning = 'No errors in selected time range' }
+                continue
+            }
             if ($rows -lt 1) {
                 throw "Panel '$($panel.title)' ($source) returned no data. Generate traffic and allow ingestion/scraping before retrying."
             }
-            $results += [ordered]@{ panel = $panel.title; source = $query.datasource.uid; query = $result.Name; rows = $rows }
+            $numbers = @(
+                foreach ($frame in $frames) {
+                    for ($i = 0; $i -lt $frame.schema.fields.Count; $i++) {
+                        if ($frame.schema.fields[$i].type -eq 'number') {
+                            foreach ($value in $frame.data.values[$i]) {
+                                if ($null -ne $value -and [double]::IsFinite([double]$value)) { [double]$value }
+                            }
+                        }
+                    }
+                }
+            )
+            if ($numbers.Count -lt 1) { throw "Panel '$($panel.title)' has no finite numeric measurements" }
+            if ($panel.id -eq 7 -and @($numbers | Where-Object { $_ -ne 1 }).Count -gt 0) {
+                throw "Nginx availability is not healthy for every application in $source"
+            }
+            $uid = if ($panel.datasource.type -eq 'prometheus') { $source } else { $bigQuery[0].uid }
+            $results += [ordered]@{ panel = $panel.title; source = $uid; query = $result.Name; rows = $rows }
         }
     }
 }
