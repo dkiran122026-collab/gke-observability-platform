@@ -19,17 +19,22 @@ project's `SECURITY_POLICIES` quota is zero.
 
 - [Project report](docs/PROJECT-REPORT.md): architecture, decisions, assessment
   coverage, verification and explicit exceptions.
-- [Updated Word report](<docs/GKE_Observability_Project_Report _kiran.docx>).
+- [Assessment report (Word)](docs/GKE_Observability_Assessment_Report.docx) and
+  [PDF copy](docs/GKE_Observability_Assessment_Report.pdf): the complete,
+  submission-ready report with screenshots.
 - [Setup](docs/SETUP.md) and [operations](docs/OPERATIONS.md).
 - [Architecture diagram](docs/ARCHITECTURE.md).
 - [Runtime verification results](docs/evidence/).
+- [Google Cloud Console screenshots](docs/screenshots/console/): clusters,
+  workloads, load balancer, trace, profiler, error reporting, BigQuery, log
+  router, uptime checks, registry, secrets and VPC (captured 13 December 2026).
 - [Dashboard export](grafana/dashboards/gke-observability-dashboard.json).
 - [Nine BigQuery queries](bigquery/queries/).
 - [Terraform and state instructions](terraform/README.md).
 
-The Word report retains the original screenshots as historical evidence after
-the current implementation report. Its original single-cluster description is
-not the current architecture.
+The Word report's final appendix keeps the original single-cluster build
+screenshots (8 December 2026); the report body describes the current
+two-cluster architecture.
 
 ## Components
 

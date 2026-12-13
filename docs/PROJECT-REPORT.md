@@ -298,7 +298,7 @@ Registry, builds, BigQuery and telemetry can consume credits and incur charges.
 Credits are not a spending cap. Configure billing budgets and review usage.
 
 The repository includes setup/operations instructions, source/tests, IaC,
-dashboard export, sample SQL and sanitized verification evidence. The updated
-Word report prepends this implementation report and retains all original
-screenshots under a superseded historical-baseline section. A baseline copy
-is retained beside the user's original Word report, outside this repository.
+dashboard export, sample SQL and sanitized verification evidence. The Word
+report is a complete, standalone assessment report that follows the structure
+of the assessment brief and includes live endpoint screenshots; the original
+8 December 2026 build screenshots are kept in its final appendix.

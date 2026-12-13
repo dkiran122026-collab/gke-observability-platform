@@ -86,6 +86,19 @@ correct. After propagation, both routes returned HTTP 200 with the expected
 application header. Do not weaken firewall rules merely because a new global
 configuration is still propagating.
 
+## Troubleshooting 5: Application A missing from Prometheus panels
+
+**Symptom:** The latency, request-rate and availability panels showed only
+Application B in both clusters. **Cause:** The `app-metrics` Service selects
+pods labelled `telemetry: web-app`. The `nginx-app` Deployment had the label on
+its own metadata but not on the pod template, so its exporters were never
+scraped. The earlier dashboard check only asserted non-empty series.
+**Resolution:** Add `telemetry: web-app` to the pod template in
+`kubernetes/app/nginx-app.yaml` and apply it to both clusters (rolling update).
+**Validation:** Query `nginx_http_response_count_total` and `nginx_up` and
+confirm both `app-b` and `nginx-app` series (Application A's `app` label) from
+two pods in each cluster; do not rely on a series merely being non-empty.
+
 ## Controlled failover
 
 ```powershell

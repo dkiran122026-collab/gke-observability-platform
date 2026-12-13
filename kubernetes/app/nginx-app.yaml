@@ -15,6 +15,7 @@ spec:
     metadata:
       labels:
         app: nginx-app
+        telemetry: web-app
     spec:
       serviceAccountName: web-apps
       automountServiceAccountToken: false
